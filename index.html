@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Varun's Vision Board — Cloud</title>
+<style>
+:root {
+  --bg: #1c1c1e;
+  --surface: #2c2c2e;
+  --surface2: #3a3a3c;
+  --border: rgba(255,255,255,0.1);
+  --text: #f2f2f7;
+  --text-muted: #8e8e93;
+  --gold: #d4af37;
+  --gold-dim: rgba(212,175,55,0.13);
+  --p1: #d4af37;
+  --p2: #e8627c;
+  --p3: #a084f5;
+  --p4: #34c97a;
+  --p5: #40b5fa;
+  --p6: #ff9555;
+  --p7: #ff6b9d;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; min-height:100vh; }
+
+/* ── LOADING SCREEN ── */
+.loading-screen {
+  position:fixed; inset:0; background:var(--bg); z-index:999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+}
+.loading-screen.hidden { display:none; }
+.spinner { width:36px; height:36px; border:3px solid var(--surface2); border-top-color:var(--gold); border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-msg { font-size:14px; color:var(--text-muted); }
+
+/* ── HEADER ── */
+.header {
+  position:sticky; top:0; z-index:100;
+  background:rgba(28,28,30,0.94); backdrop-filter:blur(20px) saturate(1.5);
+  border-bottom:1px solid var(--border);
+  padding:11px 24px;
+}
+.header-inner { max-width:1600px; margin:0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.logo { font-size:17px; font-weight:700; color:var(--text); white-space:nowrap; }
+.logo span { color:var(--gold); }
+.logo small { font-weight:400; color:var(--text-muted); font-size:13px; margin-left:4px; }
+
+.view-toggle { display:flex; background:var(--surface2); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.vtb { padding:7px 14px; border:none; background:transparent; color:var(--text-muted); font-size:13px; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:5px; }
+.vtb:not(:last-child) { border-right:1px solid var(--border); }
+.vtb.active { background:var(--gold-dim); color:var(--gold); }
+
+.hbtn { padding:7px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--text-muted); font-size:13px; cursor:pointer; transition:all .2s; }
+.hbtn:hover { color:var(--text); border-color:rgba(255,255,255,.18); }
+.hbtn.admin-on { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+
+/* sync status badge */
+.sync-badge {
+  display:flex; align-items:center; gap:6px; padding:5px 11px;
+  border-radius:20px; font-size:12px; border:1px solid var(--border);
+  background:var(--surface2); color:var(--text-muted); white-space:nowrap;
+  cursor:default;
+}
+.sync-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.sync-badge.syncing .sync-dot { background:#40b5fa; animation:pulse .8s ease-in-out infinite; }
+.sync-badge.saved   .sync-dot { background:#34c97a; }
+.sync-badge.offline .sync-dot { background:#e8627c; }
+.sync-badge.nourl   .sync-dot { background:var(--text-muted); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.search-wrap { position:relative; margin-left:auto; }
+.search-input { padding:7px 14px 7px 32px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; color:var(--text); font-size:13px; outline:none; width:196px; transition:all .2s; }
+.search-input::placeholder { color:var(--text-muted); }
+.search-input:focus { border-color:rgba(212,175,55,.5); width:250px; }
+.search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); opacity:.35; font-size:12px; pointer-events:none; }
+
+.statsbar { background:var(--surface); border-bottom:1px solid var(--border); padding:8px 24px; }
+.statsbar-inner { max-width:1600px; margin:0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.stat { font-size:12px; color:var(--text-muted); }
+.stat b { color:var(--text); font-size:14px; }
+.prog-wrap { flex:1; min-width:120px; height:3px; background:rgba(255,255,255,.07); border-radius:2px; overflow:hidden; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--gold),#fff3a0); border-radius:2px; transition:width .5s; }
+
+.filters { padding:9px 24px; border-bottom:1px solid var(--border); background:var(--bg); }
+.filters-inner { max-width:1600px; margin:0 auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.chip { padding:4px 12px; border-radius:20px; font-size:11px; font-weight:600; letter-spacing:.3px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-muted); transition:all .2s; white-space:nowrap; }
+.chip:hover { color:var(--text); border-color:rgba(255,255,255,.2); }
+.chip[data-p="all"].on { border-color:var(--gold); background:var(--gold-dim); color:var(--gold); }
+.chip[data-p="1"].on { border-color:var(--p1); background:rgba(212,175,55,.1); color:var(--p1); }
+.chip[data-p="2"].on { border-color:var(--p2); background:rgba(232,98,124,.1); color:var(--p2); }
+.chip[data-p="3"].on { border-color:var(--p3); background:rgba(160,132,245,.1); color:var(--p3); }
+.chip[data-p="4"].on { border-color:var(--p4); background:rgba(52,201,122,.1); color:var(--p4); }
+.chip[data-p="5"].on { border-color:var(--p5); background:rgba(64,181,250,.1); color:var(--p5); }
+.chip[data-p="6"].on { border-color:var(--p6); background:rgba(255,149,85,.1); color:var(--p6); }
+.chip[data-p="7"].on { border-color:var(--p7); background:rgba(255,107,157,.1); color:var(--p7); }
+.chip[data-p="done"].on { border-color:#34c97a; background:rgba(52,201,122,.1); color:#34c97a; }
+
+.admin-banner { background:rgba(212,175,55,.07); border-bottom:1px solid rgba(212,175,55,.2); padding:5px 24px; text-align:center; font-size:12px; color:var(--gold); display:none; }
+.admin-banner.show { display:block; }
+
+.main { max-width:1600px; margin:0 auto; padding:20px 24px; }
+
+/* MASONRY */
+.masonry { columns:4; column-gap:12px; }
+@media(max-width:1300px){.masonry{columns:3}}
+@media(max-width:900px){.masonry{columns:2}}
+@media(max-width:500px){.masonry{columns:1}}
+
+/* CARD */
+.gcard {
+  break-inside:avoid; margin-bottom:12px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; overflow:hidden; cursor:pointer;
+  transition:transform .2s,box-shadow .2s,border-color .2s;
+  position:relative;
+}
+.gcard:hover { transform:translateY(-2px); box-shadow:0 6px 24px rgba(0,0,0,.45); border-color:rgba(255,255,255,.14); }
+.gcard.done { opacity:.5; }
+.gcard img.card-img { width:100%; display:block; object-fit:cover; max-height:200px; }
+.card-body { padding:12px 14px 13px; }
+.card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; margin-bottom:7px; }
+.card-num { font-size:10px; font-weight:700; letter-spacing:.4px; opacity:.45; }
+.chk-btn { width:18px; height:18px; border-radius:50%; border:2px solid; background:transparent; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:9px; transition:all .2s; padding:0; }
+.card-text { font-size:13.5px; line-height:1.55; margin-bottom:7px; }
+.card-cat { font-size:10px; font-weight:600; letter-spacing:.6px; text-transform:uppercase; opacity:.4; }
+.card-affirmation { font-size:11.5px; font-style:italic; color:var(--text-muted); border-top:1px solid var(--border); padding-top:8px; margin-top:8px; line-height:1.5; }
+
+.card-admin { display:none; gap:5px; padding:7px 11px; background:rgba(0,0,0,.2); border-top:1px solid var(--border); align-items:center; }
+.admin-mode .card-admin { display:flex; }
+.abtn { padding:3px 9px; border-radius:5px; border:1px solid var(--border); background:var(--surface2); color:var(--text-muted); font-size:11px; cursor:pointer; transition:all .15s; }
+.abtn:hover { color:var(--text); }
+.abtn.del:hover { border-color:var(--p2); color:var(--p2); background:rgba(232,98,124,.1); }
+.drag-handle { cursor:grab; color:var(--text-muted); font-size:15px; margin-left:auto; padding:0 3px; user-select:none; opacity:.5; }
+.drag-handle:hover { opacity:1; }
+.gcard.dragging { opacity:.3; border:2px dashed var(--gold) !important; }
+.gcard.drag-over { border-color:var(--gold) !important; box-shadow:0 0 12px rgba(212,175,55,.25); }
+
+.add-card-btn { break-inside:avoid; margin-bottom:12px; width:100%; padding:22px; background:var(--surface); border:2px dashed rgba(212,175,55,.2); border-radius:14px; color:var(--gold); font-size:13px; cursor:pointer; transition:all .2s; text-align:center; display:none; }
+.admin-mode .add-card-btn { display:block; }
+.add-card-btn:hover { border-color:rgba(212,175,55,.6); background:var(--gold-dim); }
+
+/* CARD VIEW */
+.cv { display:none; position:fixed; inset:0; z-index:200; background:var(--bg); flex-direction:column; }
+.cv.open { display:flex; }
+.cv-header { display:flex; align-items:center; padding:13px 20px; border-bottom:1px solid var(--border); gap:12px; flex-shrink:0; }
+.cv-close { padding:6px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); cursor:pointer; font-size:13px; }
+.cv-count { font-size:13px; color:var(--text-muted); }
+.cv-count b { color:var(--text); }
+.cv-body { flex:1; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; padding:20px; }
+.cv-bg { position:absolute; inset:0; background-size:cover; background-position:center; filter:blur(60px) brightness(.1); transform:scale(1.2); z-index:0; }
+.sc { position:relative; z-index:1; max-width:660px; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:20px; overflow:hidden; max-height:82vh; overflow-y:auto; scrollbar-width:thin; }
+.sc img { width:100%; max-height:320px; object-fit:cover; display:block; }
+.sc-body { padding:26px 30px; }
+.sc-meta { display:flex; align-items:baseline; gap:12px; margin-bottom:14px; }
+.sc-num { font-size:48px; font-weight:800; line-height:1; opacity:.1; }
+.sc-cat { font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; }
+.sc-part { font-size:11px; color:var(--text-muted); margin-bottom:14px; }
+.sc-text { font-size:20px; line-height:1.65; font-weight:500; margin-bottom:20px; }
+.sc-affirmation { font-size:14px; font-style:italic; color:var(--text-muted); border-left:3px solid; padding-left:13px; line-height:1.7; margin-bottom:16px; }
+.sc-note { font-size:13px; color:var(--text-muted); background:var(--surface2); padding:11px 13px; border-radius:8px; line-height:1.6; }
+.sc-actions { display:flex; gap:8px; padding:16px 28px; border-top:1px solid var(--border); }
+.done-btn { flex:1; padding:10px; border-radius:9px; border:2px solid; background:transparent; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; }
+.edit-btn-cv { padding:10px 16px; border-radius:9px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:13px; cursor:pointer; }
+.cv-nav { display:flex; align-items:center; gap:10px; padding:12px 20px; border-top:1px solid var(--border); flex-shrink:0; }
+.nav-btn { padding:8px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:9px; color:var(--text); cursor:pointer; font-size:13px; transition:all .2s; }
+.nav-btn:hover { background:var(--surface); border-color:rgba(255,255,255,.2); }
+.nav-btn:disabled { opacity:.25; cursor:not-allowed; }
+.nav-prog { flex:1; height:3px; background:rgba(255,255,255,.07); border-radius:2px; overflow:hidden; }
+.nav-prog-fill { height:100%; border-radius:2px; transition:width .3s; }
+
+/* MODALS */
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:300; display:none; align-items:center; justify-content:center; padding:24px; }
+.overlay.open { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:24px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; }
+.modal h3 { font-size:16px; margin-bottom:16px; color:var(--gold); }
+.fg { margin-bottom:13px; }
+.fg label { display:block; font-size:11px; font-weight:600; letter-spacing:.4px; color:var(--text-muted); text-transform:uppercase; margin-bottom:5px; }
+.fi,.ft { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 12px; color:var(--text); font-size:13px; outline:none; font-family:inherit; }
+.ft { resize:vertical; min-height:66px; }
+.fi:focus,.ft:focus { border-color:rgba(212,175,55,.5); }
+.upload-area { border:2px dashed var(--border); border-radius:8px; padding:18px; text-align:center; cursor:pointer; transition:all .2s; font-size:13px; color:var(--text-muted); }
+.upload-area:hover { border-color:rgba(212,175,55,.5); color:var(--gold); }
+.img-preview { width:100%; max-height:170px; object-fit:cover; border-radius:7px; margin-top:10px; display:none; }
+.modal-btns { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+.btn-save { padding:8px 18px; background:var(--gold); border:none; border-radius:8px; color:#000; font-size:13px; font-weight:700; cursor:pointer; }
+.btn-save:hover { opacity:.88; }
+.btn-cancel { padding:8px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; cursor:pointer; }
+
+/* SETUP MODAL special styles */
+.setup-steps { background:var(--surface2); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+.setup-steps ol { padding-left:18px; }
+.setup-steps li { font-size:13px; color:var(--text-muted); line-height:1.9; }
+.setup-steps li b { color:var(--text); }
+.setup-steps code { font-family:monospace; background:rgba(255,255,255,.07); padding:1px 6px; border-radius:4px; font-size:12px; color:var(--gold); }
+.info-note { font-size:12px; color:var(--text-muted); background:var(--surface2); border-radius:8px; padding:10px 13px; line-height:1.6; margin-top:8px; }
+.info-note b { color:var(--text); }
+
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loadingMsg">Loading your goals…</div>
+</div>
+
+<div id="appShell" style="display:none">
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">Varun's <span>Vision Board</span> <small>☁ Cloud</small></div>
+    <div class="view-toggle">
+      <button class="vtb active" id="btnGrid" onclick="setView('grid')">⊞ Gallery</button>
+      <button class="vtb" id="btnCard" onclick="setView('card')">◻ Slideshow</button>
+    </div>
+    <button class="hbtn" id="adminBtn" onclick="toggleAdmin()">⚙ Admin</button>
+    <button class="hbtn" onclick="exportGoals()" title="Download JSON backup">⬇ Export</button>
+    <button class="hbtn" onclick="document.getElementById('importFile').click()" title="Restore from JSON backup">⬆ Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importGoals(event)">
+    <button class="hbtn" onclick="openSetupModal()" title="Configure Google Sheets sync">⚙ Sync Setup</button>
+    <div class="sync-badge nourl" id="syncBadge">
+      <div class="sync-dot"></div>
+      <span id="syncLabel">Not configured</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" type="text" id="searchBox" placeholder="Search goals…" oninput="renderGrid()">
+    </div>
+  </div>
+</div>
+
+<div class="statsbar">
+  <div class="statsbar-inner">
+    <div class="stat">Done: <b id="statDone">0</b></div>
+    <div class="stat">Left: <b id="statLeft">501</b></div>
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="stat" id="statPct" style="color:var(--gold)">0%</div>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="filters-inner">
+    <button class="chip on" data-p="all" onclick="setFilter(this)">All</button>
+    <button class="chip" data-p="1" onclick="setFilter(this)">💰 Business</button>
+    <button class="chip" data-p="2" onclick="setFilter(this)">❤️ Family</button>
+    <button class="chip" data-p="3" onclick="setFilter(this)">🌟 Fame</button>
+    <button class="chip" data-p="4" onclick="setFilter(this)">💪 Health</button>
+    <button class="chip" data-p="5" onclick="setFilter(this)">✈️ Travel</button>
+    <button class="chip" data-p="6" onclick="setFilter(this)">🌱 Giving</button>
+    <button class="chip" data-p="7" onclick="setFilter(this)">🚀 Moonshots</button>
+    <button class="chip" data-p="done" onclick="setFilter(this)">✅ Done</button>
+  </div>
+</div>
+
+<div class="admin-banner" id="adminBanner">⚙ Admin Mode — Drag to reorder • Click Edit to change text/image/affirmation</div>
+
+<div class="main">
+  <div class="masonry" id="grid"></div>
+</div>
+
+</div><!-- /appShell -->
+
+<!-- Card Slideshow -->
+<div class="cv" id="cardView">
+  <div class="cv-header">
+    <button class="cv-close" onclick="closeCardView()">← Gallery</button>
+    <span class="cv-count">Goal <b id="cvIdx">1</b> of <b id="cvTotal">501</b></span>
+    <span id="cvCat" style="font-size:11px;color:var(--text-muted);margin-left:4px"></span>
+  </div>
+  <div class="cv-body">
+    <div class="cv-bg" id="cvBg"></div>
+    <div class="sc" id="singleCard">
+      <img id="scImg" src="" alt="" style="display:none">
+      <div class="sc-body">
+        <div class="sc-meta">
+          <div class="sc-num" id="scNum">1</div>
+          <div class="sc-cat" id="scCat"></div>
+        </div>
+        <div class="sc-part" id="scPart"></div>
+        <div class="sc-text" id="scText"></div>
+        <div class="sc-affirmation" id="scAffirmation" style="display:none"></div>
+        <div class="sc-note" id="scNote" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+  <div class="sc-actions">
+    <button class="done-btn" id="cvDoneBtn" onclick="toggleDoneFromCard()">Mark Complete</button>
+    <button class="edit-btn-cv" onclick="editCurrentCard()">✏️ Edit</button>
+  </div>
+  <div class="cv-nav">
+    <button class="nav-btn" id="prevBtn" onclick="navCard(-1)">← Prev</button>
+    <div class="nav-prog"><div class="nav-prog-fill" id="navProgFill"></div></div>
+    <button class="nav-btn" id="nextBtn" onclick="navCard(1)">Next →</button>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Edit Goal</h3>
+    <div class="fg"><label>Goal Text</label><textarea class="ft" id="editText" rows="3"></textarea></div>
+    <div class="fg"><label>Affirmation</label><textarea class="ft" id="editAffirmation" placeholder="Your personal affirmation for this goal…" rows="2"></textarea></div>
+    <div class="fg"><label>Private Note</label><textarea class="ft" id="editNote" placeholder="Ideas, plans, reflections…" rows="2"></textarea></div>
+    <div class="fg"><label>Category</label><input class="fi" id="editCategory" type="text"></div>
+    <div class="fg">
+      <label>Image <span style="font-size:10px;color:var(--text-muted);text-transform:none;font-weight:400">(stored on this device only — not synced to Sheets)</span></label>
+      <div class="upload-area" onclick="document.getElementById('imgFile').click()">📷 Click to upload an image</div>
+      <input type="file" id="imgFile" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+      <img class="img-preview" id="imgPreview" alt="">
+      <button id="removeImgBtn" style="display:none;margin-top:6px;padding:4px 10px;background:rgba(232,98,124,.12);border:1px solid rgba(232,98,124,.35);border-radius:6px;color:#e8627c;font-size:11px;cursor:pointer" onclick="removeImage()">Remove image</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <h3>Add New Goal</h3>
+    <div class="fg"><label>Goal Text</label><textarea class="ft" id="addText" rows="3" placeholder="Write it in present tense, as already yours…"></textarea></div>
+    <div class="fg"><label>Category</label><input class="fi" id="addCategory" type="text" placeholder="e.g. Varniya, Health, Travel…"></div>
+    <div class="fg"><label>Part</label>
+      <select class="fi" id="addPart">
+        <option value="1">1 — Business & Wealth</option>
+        <option value="2">2 — Family & Relationships</option>
+        <option value="3">3 — Fame & Influence</option>
+        <option value="4">4 — Health & Body</option>
+        <option value="5">5 — Travel & Lifestyle</option>
+        <option value="6">6 — Giving & Legacy</option>
+        <option value="7">7 — Moonshots</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-save" onclick="saveNewGoal()">Add Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup Modal -->
+<div class="overlay" id="setupOverlay">
+  <div class="modal" style="max-width:600px">
+    <h3>☁ Google Sheets Sync Setup</h3>
+    <div class="setup-steps">
+      <ol>
+        <li><b>Create</b> a new Google Sheet at <code>sheets.google.com</code></li>
+        <li>Go to <b>Extensions → Apps Script</b></li>
+        <li>Delete all code, paste the contents of <b>appscript.gs</b>, save</li>
+        <li>Click <b>Deploy → New deployment</b><br>
+            Type: <code>Web app</code> &nbsp;•&nbsp; Execute as: <code>Me</code> &nbsp;•&nbsp; Access: <code>Anyone</code></li>
+        <li>Authorise, copy the <b>deployment URL</b>, paste below</li>
+      </ol>
+    </div>
+    <div class="fg">
+      <label>Apps Script Deployment URL</label>
+      <input class="fi" id="scriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="info-note">
+      <b>Note on images:</b> Images you upload are stored on this device only (base64 is too large for Sheets).
+      Use <b>⬇ Export</b> / <b>⬆ Import</b> to back up images when switching devices.
+    </div>
+    <div class="modal-btns" style="justify-content:space-between;align-items:center">
+      <button class="btn-cancel" style="color:var(--p2);border-color:rgba(232,98,124,.3)" onclick="clearScriptUrl()">Disconnect</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn-cancel" onclick="closeSetupModal()">Cancel</button>
+        <button class="btn-save" onclick="saveScriptUrl()">Save & Sync</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PART_COLORS = ['','#d4af37','#e8627c','#a084f5','#34c97a','#40b5fa','#ff9555','#ff6b9d'];
+const PART_NAMES  = ['','Business & Wealth','Family & Relationships','Fame & Influence','Health & Body','Travel & Lifestyle','Giving & Legacy','Moonshots'];
+
+// ── SEED DATA ─────────────────────────────────────────────────────────────
+const SEED = [
+["Varniya",1,[[1,"Varniya is India's most trusted diamond and gemstone brand — lab-grown and mined."],[2,"Varniya generates ₹100 Cr in annual revenue."],[4,"Varniya's flagship store is a destination landmark in Gurugram."],[7,"Varniya is featured in Vogue India."],[9,"Varniya's franchise model is studied as a case study at IIM Ahmedabad."],[10,"Varniya has 1 million Instagram followers."],[12,"Varniya launches a bridal collection that becomes iconic."],[16,"Varniya has a celebrity brand ambassador."],[17,"Varniya's solitaire collection is the default choice for Gurugram weddings."],[21,"Varniya is valued at ₹500 Cr."],[22,"I receive an acquisition offer for Varniya from Titan or Kalyan."],[23,"Varniya's loyalty program has 100,000 active members."]]],
+["Marketplace",1,[[31,"Varniya runs India's most trusted marketplace for loose stones and jewellery."],[34,"The loose-stone marketplace generates ₹50 Cr in annual GMV."],[37,"Independent jewellers source loose stones through Varniya at fair margins."],[39,"Varniya's marketplace average order value crosses ₹50,000."],[40,"The marketplace becomes the default first stop for serious stone buyers in India."]]],
+["VastuDekho",1,[[41,"VastuDekho.com is India's #1 destination for Vastu and astrology guidance."],[43,"The 9-book Vastu ebook series sells 500,000 copies through VastuDekho.com."],[46,"VastuDekho.com generates ₹10 Cr in annual recurring revenue."],[48,"VastuDekho.com launches AI tools — floor-plan analysis and personalised reports."],[49,"VastuDekho.com grows into a trusted Vastu + astrology brand, not just a content site."]]],
+["Bonnacci",1,[[51,"Bonnacci crosses 1 million downloads."],[53,"Bonnacci is the #1 voice keyboard in India on both app stores."],[54,"Bonnacci reaches $1M ARR."],[56,"Bonnacci is acquired or raises at a $50M valuation."]]],
+["Vagal Tune Protocol",1,[[59,"The Vagal Tune Protocol sells through its own website and Gumroad."],[62,"Vagal Tune Protocol earns ₹2 Cr a year in near-passive income."],[63,"Vagal Tune Protocol builds an email list of 100,000 engaged subscribers."],[65,"Vagal Tune Protocol has glowing testimonials from people it genuinely helped."]]],
+["Coffee Brand",1,[[67,"I own a specialty coffee brand I'm proud to put my name behind."],[69,"My coffee brand sources directly from Indian estates I've visited."],[70,"My coffee brand ships subscriptions to 10,000 households."],[72,"My coffee brand earns ₹5 Cr in annual revenue."],[74,"My coffee brand turns my hobby into a legacy I love running."]]],
+["B2B Gems Marketplace",1,[[75,"My B2B marketplace onboards 5,000 independent Indian jewelers."],[76,"The marketplace does ₹500 Cr in annual GMV."],[77,"We beat Nivoda and VDB in the Indian market."],[79,"I raise a $10M Series A for the marketplace."]]],
+["Portfolio & Empire",1,[[83,"My cashflow is sorted — multiple businesses cover all my needs many times over."],[85,"My combined business portfolio generates ₹50 Cr in annual profit."],[86,"My personal net worth crosses ₹100 Cr."],[88,"My personal net worth crosses ₹500 Cr."],[89,"Every business I own runs without my daily involvement."],[92,"I exit one business for ₹100 Cr+."],[93,"I exit a second business for ₹200 Cr+."],[95,"My businesses employ 1,000 people."],[96,"I build one social enterprise that is both profitable and transformative."],[98,"I launch a venture studio that incubates two new businesses a year."],[100,"I have ₹10 Cr in liquid reserves at all times."],[101,"My passive income exceeds my family's expenses 10x over."],[104,"I master franchising and license the playbook to others."],[105,"I own the real estate under my flagship stores."],[106,"My monthly personal income crosses ₹1 Cr."],[107,"I never trade time for money again."]]],
+["Skills & Mastery",1,[[108,"I am a master negotiator who closes every deal I want."],[110,"I master Meta Ads to the point of teaching it."],[111,"I master AI tooling and stay 2 years ahead of every competitor."],[112,"I read 50 business books a year and apply them."],[113,"I build a personal board of advisors of 5 brilliant mentors."],[114,"I master public-market investing with a ₹25 Cr portfolio."],[115,"I structure deals creatively — earnouts, royalties, equity swaps."],[116,"I become known for fair, fast, win-win dealmaking."]]],
+["Investments",1,[[118,"I own a diversified mutual fund portfolio worth ₹20 Cr."],[120,"I own a commercial property in Gurugram's Cyber City corridor."],[122,"I own a Manhattan condo."],[125,"I angel-invest in 20 startups."],[126,"Three of my angel investments return 50x."],[127,"I own equity in an AI infrastructure company that becomes a giant."],[128,"My investment portfolio compounds at 18%+ annually."],[129,"I own farmland that doubles as a family retreat."],[131,"My child's education fund is fully capitalized by age 5."],[132,"My family office runs with institutional discipline."],[133,"I never panic-sell; I buy fear and sell greed."],[134,"I own intellectual property that pays me royalties forever."],[137,"I own a profitable newsletter with 100,000 subscribers."],[139,"Money flows to me easily, constantly, from multiple directions."],[143,"I own a portfolio of premium domains."],[144,"I buy a distressed business and turn it around profitably."],[146,"My crypto/digital asset allocation is small, smart, and profitable."],[147,"I retire my parents from all financial worry."],[148,"I create generational wealth structures — trusts and wills done right."],[149,"My family's wealth survives and grows for three generations."],[150,"I teach my child to be a wealth creator, not just an inheritor."],[151,"I own assets in three countries."],[152,"I hold a second residency or golden visa."],[154,"I have a personal CFO managing my finances."],[157,"I am invited to invest in deals before they go public."],[158,"I am an LP in a top-tier venture fund."],[159,"I co-own a boutique hotel or resort."],[160,"My businesses' combined enterprise value crosses ₹1,000 Cr."],[162,"I sign my first ₹50 Cr cheque with joy."],[163,"Wealth is my natural state; I think in decades, not days."],[164,"I build, buy, and hold — the trifecta."],[165,"I am financially unkillable: no single failure can sink me."],[166,"I am the wealthiest version of myself and still hungry to grow."],[167,"I am worth ₹500 Cr by my 10-year mark — and grateful every step."]]],
+["Operations",1,[[168,"Every business has a living dashboard I check in 5 minutes daily."],[170,"My hiring funnel attracts A-players consistently."],[174,"Supplier relationships across Maiora, Marquise, Carbon Affair and beyond are dispute-free and strong."],[177,"Customer complaints are resolved within 24 hours, always."],[178,"My brands' Google ratings are all above 4.8."],[180,"My CRO experiments lift conversion every single quarter."],[181,"My ad accounts are profitable at scale — ROAS 4+ sustained."],[182,"The One Campaign Method runs like clockwork across all brands."],[185,"My copywriting sells without ever feeling like selling."],[186,"My teams ship weekly, not quarterly."],[188,"I run my empire on 4 focused hours a day."],[189,"My calendar reflects my priorities perfectly."],[195,"Every venture has a real moat I can articulate in one sentence."],[197,"My annual planning ritual is sacred and sharp."],[200,"I am the calmest person in every crisis."],[201,"My businesses thrive in downturns — antifragile by design."],[203,"My brands' packaging wins design awards."],[210,"My vendor payment discipline is legendary — always on time."],[215,"AI agents handle 50% of my businesses' routine work."]]],
+["Leadership",1,[[218,"I am a leader people choose to follow."],[220,"I develop 10 people into CEOs or founders."],[222,"I give credit loudly and take blame quietly."],[224,"My feedback makes people better, not smaller."],[225,"I am known for keeping every promise I make."],[226,"My teams feel safe telling me bad news fast."],[227,"I build a culture of ownership, not permission."],[228,"Every employee owns equity or profit share."],[229,"My ESOP pool creates 20 crorepatis."],[231,"I mentor 5 young entrepreneurs at any given time."],[232,"I am the kind of boss I wished I had at HDFC and PayU."],[239,"I cut toxic relationships from my business life swiftly."],[240,"I build a peer group of 10 founders at my level or above."],[241,"I join a world-class founder community (YPO/EO or equivalent)."],[243,"My WhatsApp has 50 people who'd answer my call at midnight."],[245,"My network compounds because I give first."],[246,"I host a monthly dinner for interesting people in Gurugram."],[248,"I am a sought-after sounding board for founders."],[249,"I sit on 3 boards of companies I admire."],[259,"My leadership story is featured in a Harvard Business Review India piece."],[260,"I speak at NSRCEL, IIMs and ISB on building retail brands."],[261,"I build a leadership academy inside my company."],[263,"My succession plan exists and is tested."],[267,"I lead a company people tell their parents about with pride."]]],
+["Innovation",1,[[268,"I launch India's first AI-native jewelry retail experience."],[270,"I build a Vastu+AI product category that didn't exist before me."],[271,"I launch a D2C brand that hits ₹10 Cr in year one."],[273,"My business simulation platform serves 100 B-schools."],[275,"I build a SaaS product with 1,000 paying customers."],[277,"I invent one genuinely interesting thing — a product or device that did not exist before — and bring it to life."],[278,"I commercialize the nitro cold brew dispenser concept profitably."],[280,"I take one FMCG product to 10,000 retail outlets."],[281,"I build a media property around Indian entrepreneurship."],[285,"The Freedom Protocol series helps 1 million Indians prevent diabetes."],[287,"I build something my grandchildren will run."],[289,"I host India's best lab-grown diamond industry event."],[294,"I launch in one international market and win."],[295,"I acquire a struggling competitor and revive it."],[299,"My AI agents close sales conversations end-to-end."],[307,"I create the 'Apple Store experience' of Indian jewelry retail."],[316,"I bring one world-class retail concept to India first."],[318,"I die with my ideas executed, not buried in notebooks."]]],
+["Money Mindset",1,[[319,"I am wealth. Money is simply energy I direct."],[320,"I think from abundance in every decision."],[322,"I charge what my work is worth, without apology."],[323,"I receive money joyfully and give it joyfully."],[325,"My self-worth and net worth rise together."],[327,"I visualize my wealth daily with certainty, not hope."],[328,"I act in the present as the ₹500 Cr man I am becoming."],[330,"I say no to good deals so I can say yes to great ones."],[336,"I am proof that a salaried fintech guy can build an empire."],[339,"I am a magnet for brilliant partners and loyal customers."],[342,"Every morning I wake excited about what I'm building."],[343,"I measure wealth in freedom, options and impact — and I am rich in all three."],[345,"I am unhurried. Wealth flows to the calm."],[346,"I play long-term games with long-term people."],[347,"I never lie, never cut corners — my integrity is my biggest asset."],[348,"My word is a contract."],[352,"I outgrow every room and gratefully find bigger ones."],[355,"Money amplifies who I am — and I am generous, curious and bold."],[359,"My ambition and contentment coexist beautifully."],[368,"I am a happy pocket full of money — overflowing and at peace."]]],
+["My Child",2,[[369,"My child grows up confident, kind and curious."],[372,"I read to my child every night I'm home."],[373,"My child sees me as their safest person."],[374,"I teach my child to swim myself."],[375,"I teach my child to ride a bicycle."],[376,"My child and I have a weekly one-on-one ritual."],[377,"I take my child to their first international trip before age 5."],[379,"I build my child a library of 500 books by age 10."],[381,"My child starts a tiny 'business' by age 10 — for fun and learning."],[382,"I coach my child's sports team at least one season."],[383,"My child sees me treat every person — staff to CEO — identically."],[384,"I never miss a birthday, ever."],[385,"My child's education fund is over-funded and growing."],[388,"I write my child a letter every year on their birthday."],[391,"My child knows they are loved unconditionally — wins or losses."],[392,"I take my child to see the Himalayas."],[395,"We do an annual father-child adventure trip."],[397,"I limit my phone around my child; presence over pixels."],[401,"My child becomes a confident public speaker by 12."],[402,"My child travels to 15 countries before 18."],[403,"My child knows the value of money and the joy of giving."],[404,"I am the dad other kids wish they had."],[408,"My child watches me keep promises and learns integrity."]]],
+["Marriage",2,[[409,"My marriage grows stronger every single year."],[410,"We have a weekly date night, protected like a board meeting."],[411,"We take two couple-only trips a year."],[412,"I surprise my wife meaningfully at least once a quarter."],[413,"We never go to bed angry."],[414,"I am my wife's biggest cheerleader in her ambitions."],[416,"We renew our vows on our 10th anniversary somewhere unforgettable."],[417,"I plan an anniversary trip to the Maldives."],[422,"We laugh together every single day."],[424,"I gift my wife jewelry from Varniya that makes her cry happy tears."],[425,"We build our dream home together, every detail chosen jointly."],[429,"I write her a letter every anniversary."]]],
+["Family & Parents",2,[[430,"I retire my parents completely — financially and emotionally."],[431,"My parents take a dream trip on my dime."],[432,"My parents live in a home they love, stress-free."],[433,"We do a family vacation every year — three generations together."],[434,"I call my parents every single day I'm not with them."],[435,"I learn my family's stories before the elders are gone."],[436,"I sponsor a family pilgrimage — Char Dham or equivalent."],[437,"My in-laws feel genuinely welcomed and valued."],[439,"My parents see me succeed and feel proud."]  ]],
+["Home & Nest",2,[[441,"I build or buy my dream home in Gurugram — 5,000 sq ft minimum."],[442,"My home has a dedicated home office, library, and coffee bar."],[443,"My home has a rooftop garden I tend myself."],[444,"My home feels like a five-star resort for my family."],[445,"My home has a screening room for family movie nights."],[446,"I design my home with an interior architect I admire."],[447,"My home is photographed for Architectural Digest India."],[449,"My home's guest room is always ready for unexpected guests."],[450,"Every corner of my home tells our family's story."]]],
+["Relationships",2,[[451,"I have 5 friends I'd call at 3 AM — and they'd pick up."],[452,"I never let a friendship fade through neglect."],[453,"I am the friend who shows up — moves, funerals, births."],[454,"I host a reunion of my closest friends every two years."],[455,"I have one mentor relationship that lasts decades."],[457,"I am radically honest with the people I love."],[459,"I earn the loyalty of people who've seen my worst and stayed."],[460,"I am present in every conversation — phone down, eyes up."]]],
+["Fame & Public Presence",3,[[461,"I become a well-known name in Indian entrepreneurship."],[463,"I am a sought-after keynote speaker at India's top business conferences."],[464,"My personal brand is larger than any one company I own."],[465,"I build a social media following of 500,000 across platforms."],[466,"I write a bestselling business book."],[467,"My podcast enters the top 10 entrepreneurship charts in India."],[468,"I am featured in Forbes India's 'Self-Made' list."],[470,"I am profiled in The Ken, Morning Context or a serious business publication."],[471,"A major newspaper runs a feature story on my entrepreneurship journey."],[472,"I speak at TEDx and eventually TED Global."],[474,"I am invited to judge Shark Tank India."],[475,"I build a YouTube channel with 100,000 subscribers."],[476,"I am a LinkedIn Top Voice in entrepreneurship or retail."],[477,"I am quoted in national media on lab-grown diamonds."],[478,"My content makes people act, not just nod."],[479,"I build an audience that trusts me — not just follows me."],[480,"I am invited to the Prime Minister's startup council."],[481,"I receive a national entrepreneurship award."],[482,"I am featured in an IIM or ISB case study as a subject, not just speaker."]]],
+["Giving & Philanthropy",3,[[483,"I give 2% of all revenue to causes I believe in from Day 1."],[484,"I build or fund a school in a Tier-3 city."],[485,"I sponsor 1,000 girl-child educations."],[486,"My public platform amplifies voices that need amplifying."],[487,"I use my brand to raise ₹10 Cr for a cause in one campaign."],[488,"I build a foundation in my parents' name."],[489,"I am known for helping competitors succeed — generosity at scale."]]],
+["Fitness & Body",4,[[490,"I finish a half-marathon."],[491,"I complete a full marathon."],[492,"I do a triathlon."],[493,"I maintain a sub-22% body fat permanently."],[494,"I build visible muscle — strong, not just slim."],[495,"I hit a 100 kg deadlift."],[496,"I can do 20 pull-ups clean."],[497,"I swim 1 km non-stop."],[498,"I do a 100 km cycling event."],[499,"I trek to Everest Base Camp."],[500,"I summit a Himalayan peak above 5,000 m."],[502,"I do a 10-day Vipassana silent retreat."],[505,"I achieve a black belt in a martial art."],[508,"I practice yoga 4x a week."],[509,"My resting heart rate is below 55."],[511,"I eat zero ultra-processed food for a full year."],[512,"I run a 5K in under 22 minutes."],[515,"I maintain my target weight within 3 kg for 5 consecutive years."],[516,"I never smoke and never start."],[517,"I drink alcohol only socially, mindfully, and rarely."],[518,"I have a full annual health checkup every year without fail."],[520,"I take my family to a wellness retreat annually."],[522,"I see a dentist every 6 months — always."]]],
+["Longevity & Vitality",4,[[523,"I live to 90 and am healthy at 80."],[526,"My biological age is 10 years younger than my chronological age."],[527,"I track my biomarkers quarterly."],[528,"I do a full-body MRI scan every 3 years after 40."],[530,"I live past 90, lucid and mobile."],[693,"I am the fittest founder in every room I enter."]]],
+["Sleep & Recovery",4,[[694,"I sleep 7+ hours a night, 90% of nights."],[696,"I wake without an alarm most days."],[697,"I meditate 15 minutes daily."],[698,"I journal every morning — clarity before chaos."],[700,"I take one full screen-free vacation a year."],[702,"I have a therapist or coach I see proactively, not reactively."],[705,"I read fiction before bed, not screens."],[706,"I get monthly massages — recovery is productivity."],[709,"I laugh hard every single day."],[712,"I am present: when I work I work, when I rest I rest."]]],
+["Habits & Appearance",4,[[714,"I dress sharply — a refined personal uniform."],[720,"My handshake, eye contact and presence command rooms."],[722,"I look better at 45 than at 35."],[725,"I stretch 10 minutes every morning."],[726,"My morning routine is 90 minutes of pure investment in myself."],[730,"My wife and I work out together weekly."],[733,"I complete one physical challenge every year that scares me."],[738,"I treat my body as the only home I'll ever truly own."]]],
+["World Travel",5,[[739,"We visit 40 countries as a family."],[740,"We see the Northern Lights in Norway or Iceland."],[741,"We do a Japan trip — Tokyo, Kyoto, and cherry blossoms."],[743,"We do a 2-week Europe rail trip."],[744,"We visit Switzerland and stay in the Alps."],[745,"We see the Eiffel Tower light up at night, together."],[748,"We do a Greek islands trip — Santorini sunset included."],[749,"We go on an African safari in Kenya or Tanzania."],[750,"We see the Great Migration."],[751,"We visit Bali and stay in a villa with a private pool."],[753,"We visit Singapore and Universal Studios with my child."],[754,"We do Disneyland — and I enjoy it more than my child."],[755,"We visit New York City as a family."],[757,"We see the Grand Canyon."],[758,"We visit London and ride the Eye."],[759,"We do an Australia trip — Sydney and the Great Barrier Reef."],[761,"We do a Maldives overwater villa stay."],[763,"We do a Turkey trip — hot air balloon over Cappadocia."],[764,"We visit Egypt and stand before the Pyramids."],[766,"We take a cruise — Mediterranean or Alaskan."],[767,"We visit Bhutan for happiness lessons."]]],
+["India Deeply",5,[[769,"We visit all 28 Indian states in my lifetime."],[770,"We do Kashmir — Dal Lake shikara and Gulmarg."],[771,"We do Ladakh — Pangong Lake and monasteries."],[772,"We explore the Northeast — Meghalaya's living root bridges."],[773,"We do Kerala backwaters on a houseboat."],[775,"We do Rajasthan royally — Udaipur, Jaipur, Jaisalmer."],[776,"We stay in a palace hotel — Taj Lake Palace or Umaid Bhawan."],[777,"We do Varanasi's Ganga aarti as a family."],[778,"We visit the Golden Temple and do seva."],[781,"We see tigers in Ranthambore or Jim Corbett."],[783,"I show my child the Taj Mahal at sunrise."],[784,"We do a Char Dham or family pilgrimage that matters to us."],[788,"We do one annual Himalayan family holiday — always."]]],
+["Lifestyle & Beauty",5,[[789,"I own my dream car — a Mercedes S-Class or BMW 7 Series."],[790,"I own a Porsche 911 — the dream made metal."],[793,"I take an F1 race weekend — Monaco or Abu Dhabi."],[794,"I own one beautiful mechanical watch — earned, not flexed."],[795,"I own a Rolex bought after a milestone exit."],[796,"My home coffee bar rivals any specialty café — La Marzocco included."],[800,"I visit coffee origins abroad — Ethiopia, Colombia or Vietnam."],[802,"I build a 200-vinyl record collection with a proper turntable."],[803,"I own a grand bookshelf with 1,000 physical books."],[804,"I own one piece of art that stops guests mid-sentence."],[807,"I own a fountain pen I sign big deals with."],[809,"I fly business class on every international flight."],[810,"I fly first class once — Emirates A380 shower included."],[812,"I hold airline and hotel top-tier status."],[818,"Quality over quantity governs everything I own."]]],
+["Skills & Hobbies",5,[[819,"I learn to play the guitar and play 10 songs well."],[821,"I learn photography properly and shoot our travels."],[823,"I become a serious wildlife and bird photographer with real skill."],[825,"I photograph tigers in the wild at Ranthambore or Tadoba."],[827,"I photograph the birdlife of Bharatpur's Keoladeo wetlands."],[829,"I photograph the rainforest birds of the Northeast — Eaglenest or Namdapha."],[831,"I exhibit my best wildlife and bird photographs publicly once."],[832,"I learn to cook 10 signature dishes."],[834,"I do a scuba diving certification."],[836,"I try paragliding in Bir Billing."],[837,"I do skydiving once — Dubai Palm drop."],[839,"I learn to sail."],[841,"I attend a Test match at Lord's."],[843,"I attend a FIFA World Cup match."],[844,"I attend Wimbledon once."],[846,"I attend a major music concert abroad — Coldplay or equivalent."],[847,"I see a Broadway show in New York."],[851,"I write 52 essays in one year — one a week."],[856,"I do a pottery or woodworking course with my hands."],[864,"I read 1,000 books in my lifetime — tracked."]]],
+["Time & Freedom",5,[[868,"My weekends are 90% work-free."],[869,"I take 6 weeks of true vacation a year."],[870,"I take one month-long workation abroad with family."],[875,"My mornings belong to me until 9 AM — no exceptions."],[877,"I spend 100 hours a year purely playing with my child."],[878,"I celebrate every win — small rituals, real joy."],[887,"I take myself on a solo date monthly — movie, meal, museum."],[888,"I do one solo trip a year to think."],[889,"I spend a full day a quarter just thinking — Gates-style."],[891,"My lifestyle costs less than 30% of my income at every level."],[893,"Luxury for me means time, health, silence and choice — and I have all four."],[897,"My life is the proof of concept my content sells."]]],
+["Philanthropy",6,[[898,"I give away ₹10 Cr in my lifetime — minimum."],[899,"I donate 2% of profits annually from day one of profitability."],[900,"I fund the education of 100 underprivileged children fully."],[901,"I build or adopt a government school and transform it."],[904,"I fund clean water for one village completely."],[905,"I sponsor 50 cataract surgeries a year."],[907,"The Freedom Protocol gives away 100,000 free copies to those who need it."],[909,"I fund one young entrepreneur's first business every year."],[912,"I tip extravagantly and anonymously, often."],[913,"I do one anonymous big act of giving a year — no credit taken."],[914,"I volunteer hands-on 50 hours a year — not just cheques."],[916,"I donate blood twice a year."],[918,"I plant 10,000 trees through verified programs."],[924,"I take my family to see the impact of our giving, in person."],[926,"I sign a personal giving pledge — written, public, kept."]]],
+["Legacy",6,[[928,"I write an ethical will — values, not just assets."],[929,"I record 100 hours of video wisdom for my descendants."],[930,"I write my autobiography — even if only family reads it."],[932,"I mentor 100 entrepreneurs across my lifetime."],[933,"Something I built still serves people 30 years after I'm gone."],[936,"My children's children know my story in my own words."],[938,"I am remembered for generosity at scale and kindness in person."],[939,"My funeral, decades away, is full of people with specific stories."],[944,"My name on a building matters less than my values in people."],[946,"I die with zero regrets about effort."]]],
+["Spirit & Inner Life",6,[[948,"I have a daily spiritual practice that grounds me."],[950,"I visit Kedarnath once in this decade."],[951,"I practice gratitude so deeply that contentment is my baseline."],[952,"I forgive everyone who ever wronged me — fully, freely."],[954,"I am at peace with uncertainty — faith over anxiety."],[956,"My ego shrinks as my empire grows."],[961,"I see setbacks as redirections within 48 hours, always."],[963,"I celebrate aging — every decade is my best one yet."],[964,"I tell people I love them while they can hear it."],[968,"I watch my thoughts like a kind observer."],[970,"I need nothing external to feel whole — and build anyway."],[977,"I walk this entire journey with a happy heart and a happy pocket."]]],
+["Moonshots",7,[[978,"I build India's first ₹1,000 Cr diamond and gemstone company."],[979,"I become a billionaire in rupees — ₹1,000 Cr+ personal net worth."],[980,"One of my companies becomes a household name across India."],[981,"I take a company public on the NSE."],[982,"I see Earth from the edge of space — a Blue Origin-style flight."],[983,"I create 100 crorepatis through my companies."],[984,"A celebrity wedding wears Varniya exclusively."],[985,"I gift my wife a 5-carat diamond masterpiece I designed."],[986,"I spend a full month in Italy learning food, family and slowness."],[987,"I take 30 family members on a fully sponsored vacation."],[988,"I write a book that outsells my business success."],[989,"My podcast interview with my own child, at 18, goes viral."],[990,"I help make Gurugram a specialty coffee capital of India."],[992,"I attend Berkshire's AGM once while the legends still speak."],[993,"I live to see my child build something bigger than I did."],[994,"I write 1,000 more goals at 50 — and they're even wilder."],[995,"I achieve 700 of these goals."],[997,"I remain, through all of it, a good man."],[998,"I remain, through all of it, a present father and husband."],[1000,"I live a life so full that this list was just the beginning."]]]
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let goals = [], viewMode='grid', adminMode=false;
+let currentCardIndex=0, activeFilter='all', dragSrcId=null, cardViewList=[];
+let syncUrl = '', syncTimer = null;
+
+const LS_URL   = 'vv_script_url';
+const LS_CACHE = 'vv_goals_cache';   // offline fallback
+// Images: stored per-goal as vv_img_<id> in localStorage (device-local)
+
+function buildGoals() {
+  const arr = [];
+  for (const [cat,part,items] of SEED) {
+    for (const [num,text] of items) {
+      arr.push({id:'g'+num,num,text,category:cat,part,completed:false,affirmation:'',note:''});
+    }
+  }
+  return arr;
+}
+
+// ── SYNC STATUS ───────────────────────────────────────────────────────────
+function setSyncStatus(state, msg) {
+  const badge = document.getElementById('syncBadge');
+  const label = document.getElementById('syncLabel');
+  badge.className = 'sync-badge ' + state;
+  label.textContent = msg;
+}
+
+// ── IMAGE STORAGE (device-local) ──────────────────────────────────────────
+function loadImage(id) {
+  try { return localStorage.getItem('vv_img_' + id) || null; } catch(e){ return null; }
+}
+function saveImage(id, dataUrl) {
+  try { if(dataUrl) localStorage.setItem('vv_img_'+id, dataUrl); else localStorage.removeItem('vv_img_'+id); } catch(e){}
+}
+function overlayImages(arr) {
+  arr.forEach(g => { g.image = loadImage(g.id); });
+}
+
+// ── LOAD from Apps Script ──────────────────────────────────────────────────
+async function loadGoals() {
+  syncUrl = localStorage.getItem(LS_URL) || '';
+  setLoadingMsg('Loading your vision board…');
+
+  if (!syncUrl) {
+    // No script URL — use cache or seed
+    const cached = localStorage.getItem(LS_CACHE);
+    if (cached) {
+      try { goals = JSON.parse(cached); } catch(e){ goals = buildGoals(); }
+    } else {
+      goals = buildGoals();
+    }
+    overlayImages(goals);
+    setSyncStatus('nourl', 'Not configured');
+    return;
+  }
+
+  setLoadingMsg('Connecting to Google Sheets…');
+  setSyncStatus('syncing', 'Loading…');
+
+  try {
+    const res = await fetch(syncUrl, { method:'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    if (data.goals && data.goals.length > 0) {
+      goals = data.goals;
+    } else {
+      // Sheet is empty — seed it with defaults
+      setLoadingMsg('First run — seeding your goals…');
+      goals = buildGoals();
+      await pushToSheets();
+    }
+    overlayImages(goals);
+    localStorage.setItem(LS_CACHE, JSON.stringify(goals.map(g=>({...g,image:null}))));
+    setSyncStatus('saved', 'Synced');
+  } catch(err) {
+    console.warn('Cloud load failed:', err.message);
+    // Fall back to cache
+    const cached = localStorage.getItem(LS_CACHE);
+    if (cached) {
+      try { goals = JSON.parse(cached); overlayImages(goals); } catch(e){ goals = buildGoals(); }
+      setSyncStatus('offline', 'Offline — using cache');
+    } else {
+      goals = buildGoals();
+      setSyncStatus('offline', 'Offline — no cache');
+    }
+  }
+}
+
+// ── SAVE to Apps Script (debounced, fire-and-forget) ──────────────────────
+function saveGoals() {
+  // Always update local cache (without images)
+  localStorage.setItem(LS_CACHE, JSON.stringify(goals.map(g=>({...g,image:null}))));
+
+  if (!syncUrl) { setSyncStatus('nourl','Not configured'); return; }
+
+  setSyncStatus('syncing','Saving…');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToSheets, 1200);
+}
+
+async function pushToSheets() {
+  if (!syncUrl) return;
+  try {
+    const payload = goals.map(g => ({...g, image: null})); // don't send base64
+    await fetch(syncUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'action=save&data=' + encodeURIComponent(JSON.stringify(payload))
+    });
+    setSyncStatus('saved','Saved ✓');
+  } catch(err) {
+    setSyncStatus('offline','Save failed');
+  }
+}
+
+// ── FILTER ────────────────────────────────────────────────────────────────
+function getFiltered() {
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  return goals.filter(g => {
+    if (activeFilter==='done') return g.completed;
+    if (activeFilter!=='all' && g.part!==parseInt(activeFilter)) return false;
+    if (q) return g.text.toLowerCase().includes(q)||g.category.toLowerCase().includes(q);
+    return true;
+  });
+}
+
+function partColor(p) { return PART_COLORS[p]||'#d4af37'; }
+
+function updateStats() {
+  const done=goals.filter(g=>g.completed).length, total=goals.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('statDone').textContent=done;
+  document.getElementById('statLeft').textContent=total-done;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('statPct').textContent=pct+'%';
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function renderGrid() {
+  updateStats();
+  const grid=document.getElementById('grid'), filtered=getFiltered();
+  grid.innerHTML='';
+  const addBtn=document.createElement('button');
+  addBtn.className='add-card-btn'; addBtn.textContent='＋ Add New Goal';
+  addBtn.onclick=()=>openAddModal(); grid.appendChild(addBtn);
+  if(!filtered.length){grid.innerHTML+='<div style="color:var(--text-muted);padding:40px;text-align:center">No goals match.</div>';return;}
+  filtered.forEach((g,idx)=>{
+    const c=partColor(g.part), card=document.createElement('div');
+    card.className='gcard'+(g.completed?' done':'');
+    card.dataset.id=g.id; card.draggable=adminMode;
+    card.innerHTML=`
+      ${g.image?`<img class="card-img" src="${g.image}" alt="">`:''}
+      <div class="card-body">
+        <div class="card-top">
+          <span class="card-num" style="color:${c}">#${g.num}</span>
+          <button class="chk-btn" style="border-color:${c};background:${g.completed?c:'transparent'};color:${g.completed?'#fff':c}"
+            onclick="toggleDone(event,'${g.id}')">${g.completed?'✓':''}</button>
+        </div>
+        <div class="card-text">${g.text}</div>
+        <div class="card-cat" style="color:${c}">${g.category}</div>
+        ${g.affirmation?`<div class="card-affirmation">${g.affirmation}</div>`:''}
+      </div>
+      <div class="card-admin">
+        <button class="abtn" onclick="openEditModal(event,'${g.id}')">✏️ Edit</button>
+        <button class="abtn del" onclick="deleteGoal(event,'${g.id}')">🗑</button>
+        <span class="drag-handle" title="Drag to reorder">⠿</span>
+      </div>`;
+    card.addEventListener('click',e=>{if(adminMode||e.target.classList.contains('chk-btn'))return; openCardView(idx,filtered);});
+    card.addEventListener('dragstart',onDragStart);
+    card.addEventListener('dragover',onDragOver);
+    card.addEventListener('drop',onDrop);
+    card.addEventListener('dragend',onDragEnd);
+    grid.appendChild(card);
+  });
+}
+
+// ── DRAG & DROP ───────────────────────────────────────────────────────────
+function onDragStart(e){dragSrcId=e.currentTarget.dataset.id;e.currentTarget.classList.add('dragging');e.dataTransfer.effectAllowed='move';}
+function onDragOver(e){e.preventDefault();document.querySelectorAll('.gcard').forEach(c=>c.classList.remove('drag-over'));e.currentTarget.classList.add('drag-over');}
+function onDrop(e){
+  e.stopPropagation();
+  const tid=e.currentTarget.dataset.id;
+  if(dragSrcId&&dragSrcId!==tid){
+    const si=goals.findIndex(g=>g.id===dragSrcId),ti=goals.findIndex(g=>g.id===tid);
+    if(si>-1&&ti>-1){const[x]=goals.splice(si,1);goals.splice(ti,0,x);saveGoals();renderGrid();}
+  }
+}
+function onDragEnd(){document.querySelectorAll('.gcard').forEach(c=>c.classList.remove('dragging','drag-over'));}
+
+// ── COMPLETE / DELETE ─────────────────────────────────────────────────────
+function toggleDone(e,id){e.stopPropagation();const g=goals.find(x=>x.id===id);if(g){g.completed=!g.completed;saveGoals();renderGrid();}}
+function toggleDoneFromCard(){
+  const g=cardViewList[currentCardIndex];
+  if(g){const m=goals.find(x=>x.id===g.id);if(m){m.completed=!m.completed;saveGoals();cardViewList=getFiltered();renderSingleCard(cardViewList);updateStats();}}
+}
+function deleteGoal(e,id){e.stopPropagation();if(!confirm('Delete this goal?'))return;goals=goals.filter(g=>g.id!==id);saveImage(id,null);saveGoals();renderGrid();}
+
+// ── CARD VIEW ─────────────────────────────────────────────────────────────
+function openCardView(idx,list){cardViewList=list;currentCardIndex=idx;document.getElementById('cardView').classList.add('open');document.getElementById('cvTotal').textContent=list.length;renderSingleCard(list);}
+function closeCardView(){document.getElementById('cardView').classList.remove('open');renderGrid();}
+function navCard(d){currentCardIndex=Math.max(0,Math.min(cardViewList.length-1,currentCardIndex+d));renderSingleCard(cardViewList);}
+
+function renderSingleCard(list){
+  const g=list[currentCardIndex]; if(!g)return;
+  const c=partColor(g.part);
+  document.getElementById('cvIdx').textContent=currentCardIndex+1;
+  document.getElementById('cvCat').textContent=g.category;
+  const img=document.getElementById('scImg'),bg=document.getElementById('cvBg');
+  if(g.image){img.src=g.image;img.style.display='block';bg.style.backgroundImage=`url(${g.image})`;}
+  else{img.style.display='none';bg.style.backgroundImage='none';}
+  document.getElementById('scNum').textContent='#'+g.num;
+  document.getElementById('scNum').style.color=c;
+  document.getElementById('scCat').textContent=g.category;
+  document.getElementById('scCat').style.color=c;
+  document.getElementById('scPart').textContent='Part '+g.part+' — '+PART_NAMES[g.part];
+  document.getElementById('scText').textContent=g.text;
+  const aff=document.getElementById('scAffirmation');
+  if(g.affirmation){aff.textContent=g.affirmation;aff.style.display='block';aff.style.borderLeftColor=c;}else{aff.style.display='none';}
+  const note=document.getElementById('scNote');
+  if(g.note){note.textContent=g.note;note.style.display='block';}else{note.style.display='none';}
+  const db=document.getElementById('cvDoneBtn');
+  db.textContent=g.completed?'✓ Completed!':'Mark Complete';
+  db.style.borderColor=c;db.style.color=g.completed?'#fff':c;db.style.background=g.completed?c:'transparent';
+  document.getElementById('prevBtn').disabled=currentCardIndex===0;
+  document.getElementById('nextBtn').disabled=currentCardIndex===list.length-1;
+  const pct=list.length>1?(currentCardIndex/(list.length-1))*100:100;
+  const pf=document.getElementById('navProgFill');pf.style.width=pct+'%';pf.style.background=c;
+}
+function editCurrentCard(){const g=cardViewList[currentCardIndex];if(g)openEditModal(null,g.id);}
+
+// ── EDIT MODAL ────────────────────────────────────────────────────────────
+let editingId=null;
+function openEditModal(e,id){
+  if(e)e.stopPropagation(); editingId=id;
+  const g=goals.find(x=>x.id===id);if(!g)return;
+  document.getElementById('modalTitle').textContent='Edit Goal #'+g.num;
+  document.getElementById('editText').value=g.text;
+  document.getElementById('editAffirmation').value=g.affirmation||'';
+  document.getElementById('editNote').value=g.note||'';
+  document.getElementById('editCategory').value=g.category;
+  const prev=document.getElementById('imgPreview'),rb=document.getElementById('removeImgBtn');
+  const img=loadImage(id);
+  if(img){prev.src=img;prev.style.display='block';rb.style.display='inline-block';}
+  else{prev.style.display='none';rb.style.display='none';}
+  document.getElementById('editOverlay').classList.add('open');
+}
+function closeModal(){document.getElementById('editOverlay').classList.remove('open');document.getElementById('imgFile').value='';editingId=null;}
+function saveEdit(){
+  const g=goals.find(x=>x.id===editingId);if(!g)return;
+  g.text=document.getElementById('editText').value.trim()||g.text;
+  g.affirmation=document.getElementById('editAffirmation').value.trim();
+  g.note=document.getElementById('editNote').value.trim();
+  g.category=document.getElementById('editCategory').value.trim()||g.category;
+  const prev=document.getElementById('imgPreview');
+  if(prev.style.display!=='none'&&prev.src&&!prev.src.startsWith('data:')==false)saveImage(editingId,prev.src);
+  // Re-attach image to in-memory goal object so card shows it
+  g.image=loadImage(editingId);
+  saveGoals();closeModal();
+  if(document.getElementById('cardView').classList.contains('open')){cardViewList=getFiltered();renderSingleCard(cardViewList);}
+  renderGrid();
+}
+function handleImageUpload(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=ev=>{const p=document.getElementById('imgPreview');p.src=ev.target.result;p.style.display='block';document.getElementById('removeImgBtn').style.display='inline-block';};r.readAsDataURL(f);
+}
+function removeImage(){
+  saveImage(editingId,null);
+  document.getElementById('imgPreview').style.display='none';
+  document.getElementById('imgPreview').src='';
+  document.getElementById('removeImgBtn').style.display='none';
+}
+
+// ── ADD GOAL ──────────────────────────────────────────────────────────────
+function openAddModal(){document.getElementById('addOverlay').classList.add('open');}
+function closeAddModal(){document.getElementById('addOverlay').classList.remove('open');}
+function saveNewGoal(){
+  const text=document.getElementById('addText').value.trim();
+  if(!text)return alert('Enter goal text.');
+  const cat=document.getElementById('addCategory').value.trim()||'Custom';
+  const part=parseInt(document.getElementById('addPart').value);
+  const maxNum=goals.reduce((m,g)=>Math.max(m,g.num),0);
+  const id='g'+Date.now();
+  goals.push({id,num:maxNum+1,text,category:cat,part,completed:false,affirmation:'',note:'',image:null});
+  saveGoals();closeAddModal();
+  document.getElementById('addText').value='';document.getElementById('addCategory').value='';
+  renderGrid();
+}
+
+// ── VIEW / FILTER ─────────────────────────────────────────────────────────
+function setView(mode){
+  viewMode=mode;
+  document.getElementById('btnGrid').classList.toggle('active',mode==='grid');
+  document.getElementById('btnCard').classList.toggle('active',mode==='card');
+  if(mode==='card'){const f=getFiltered();openCardView(0,f);}
+}
+function setFilter(btn){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');activeFilter=btn.dataset.p;renderGrid();
+}
+function toggleAdmin(){
+  adminMode=!adminMode;
+  document.body.classList.toggle('admin-mode',adminMode);
+  document.getElementById('adminBtn').classList.toggle('admin-on',adminMode);
+  document.getElementById('adminBanner').classList.toggle('show',adminMode);
+  renderGrid();
+}
+
+// ── EXPORT / IMPORT ───────────────────────────────────────────────────────
+function exportGoals() {
+  // Include device-local images in export so backup is complete
+  const withImages = goals.map(g=>({...g, image: loadImage(g.id)}));
+  const blob = new Blob([JSON.stringify(withImages, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='vision-board-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importGoals(e) {
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try {
+      const imported=JSON.parse(ev.target.result);
+      if(!Array.isArray(imported))throw new Error('Not a valid backup file.');
+      if(!confirm(`Import ${imported.length} goals? This replaces your current data.`))return;
+      // Restore images to device localStorage
+      imported.forEach(g=>{ if(g.image)saveImage(g.id,g.image); });
+      goals = imported.map(g=>({...g,image:loadImage(g.id)}));
+      saveGoals(); renderGrid();
+    } catch(err){ alert('Could not import: '+err.message); }
+    e.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ── SETUP MODAL ───────────────────────────────────────────────────────────
+function openSetupModal(){
+  document.getElementById('scriptUrlInput').value = syncUrl||'';
+  document.getElementById('setupOverlay').classList.add('open');
+}
+function closeSetupModal(){ document.getElementById('setupOverlay').classList.remove('open'); }
+function saveScriptUrl(){
+  const url = document.getElementById('scriptUrlInput').value.trim();
+  if(url && !url.startsWith('https://script.google.com')){
+    alert('That doesn\'t look like an Apps Script URL. It should start with https://script.google.com');
+    return;
+  }
+  syncUrl = url;
+  if(url) localStorage.setItem(LS_URL, url);
+  else localStorage.removeItem(LS_URL);
+  closeSetupModal();
+  if(url){ setSyncStatus('syncing','Syncing…'); pushToSheets(); }
+  else setSyncStatus('nourl','Not configured');
+}
+function clearScriptUrl(){
+  if(!confirm('Disconnect Google Sheets? Your data stays cached locally.'))return;
+  syncUrl=''; localStorage.removeItem(LS_URL);
+  setSyncStatus('nourl','Not configured'); closeSetupModal();
+}
+
+// ── LOADING SCREEN ────────────────────────────────────────────────────────
+function setLoadingMsg(msg){ document.getElementById('loadingMsg').textContent=msg; }
+function showApp(){
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('appShell').style.display='block';
+  if(!syncUrl){
+    // First time ever — show setup prompt
+    const cached = localStorage.getItem(LS_CACHE);
+    if(!cached) openSetupModal();
+  }
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────
+loadGoals().then(()=>{ renderGrid(); showApp(); });
+</script>
+</body>
+</html>
